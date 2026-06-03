@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rakesh Reddy Karri | Premium 3D Portfolio</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' ws: wss:;">
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="manifest" href="/manifest.json">
+    <meta property="og:title" content="Rakesh Reddy Karri | Premium 3D Portfolio">
+    <meta property="og:description" content="Motivated and detail-oriented Full Stack Web Developer based in India.">
+    <meta property="og:image" content="https://rakeshkarri.com/images/og-image.jpg">
+    <meta property="og:url" content="https://rakeshkarri.com/">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="./style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-ring"></div>
+
+    <!-- Scroll Progress -->
+    <div id="scroll-progress"></div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Preloader -->
+    <div id="preloader">
+      <div class="loader-content">
+        <h2 class="glitch-text" data-text="Initializing Portfolio">Initializing Portfolio</h2>
+        <div class="loading-bar">
+          <div class="loading-progress" id="loading-progress"></div>
+        </div>
+        <p class="loading-percentage" id="loading-percentage">0%</p>
+      </div>
+    </div>
+
+    <!-- 3D Background Canvas -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Header Navigation -->
+    <header class="glass-header">
+      <div class="logo">
+        <i data-lucide="box"></i> RRK
+      </div>
+      <nav id="nav-menu">
+        <a href="#hero"><i data-lucide="home"></i> Home</a>
+        <a href="#about"><i data-lucide="user"></i> About</a>
+        <a href="#academic"><i data-lucide="graduation-cap"></i> Academic</a>
+        <a href="#skills"><i data-lucide="zap"></i> Skills</a>
+        <a href="#experience"><i data-lucide="briefcase"></i> Experience</a>
+        <a href="#projects"><i data-lucide="folder"></i> Projects</a>
+        <a href="#game"><i data-lucide="gamepad-2"></i> Play</a>
+        <a href="#contact"><i data-lucide="mail"></i> Contact</a>
+        <a href="./resume.html" class="resume-btn" target="_blank" rel="noopener noreferrer"><i data-lucide="file-text"></i> Resume</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn-icon theme-btn" aria-label="Toggle Theme"><i data-lucide="sun"></i></button>
+        <button id="mobile-menu-btn" class="btn-icon mobile-menu-btn" aria-label="Toggle Menu">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section id="hero" class="section fade-in">
+        <div class="hero-content glass-card">
+          <h1>Rakesh Reddy <span>Karri</span></h1>
+          <p class="subtitle">I am a <span id="typewriter" class="typewriter"></span></p>
+          <p class="description">Motivated and detail-oriented Full Stack Web Developer with hands-on experience designing and developing responsive web applications.</p>
+          <div class="cta-buttons">
+            <a href="#projects" class="btn primary">View Work</a>
+            <a href="#contact" class="btn secondary">Get In Touch</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- About Section -->
+      <section id="about" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="user"></i> About Me</h2>
+        <div class="glass-card about-grid">
+          <div class="about-text">
+            <p>I am a passionate Full Stack Web Developer proficient in HTML, CSS, JavaScript, TypeScript, Angular Ionic, Node.js, and Express.js. I have a solid foundation in backend development and a track record of delivering real-world projects like Catering and School Management Systems.</p>
+            <p>I am a strong problem-solver eager to contribute to dynamic development teams, adapt to new technologies quickly, and build scalable digital solutions with clean code practices.</p>
+          </div>
+          <div class="about-stats">
+            <div class="stat"><span class="number">1+</span> <span class="label">Years Exp</span></div>
+            <div class="stat"><span class="number">2+</span> <span class="label">Projects</span></div>
+            <div class="stat"><span class="number">10k+</span> <span class="label">Lines of Code</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Academic Section -->
+      <section id="academic" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="graduation-cap"></i> Academic Journey</h2>
+        <div class="timeline">
+          <div class="timeline-item glass-card">
+            <div class="timeline-icon"><i data-lucide="award"></i></div>
+            <h3>B.Tech (CSE)</h3>
+            <h4>Ramachandra College of Engineering, Eluru | 2024</h4>
+            <p>Graduated with 75%.</p>
+          </div>
+          <div class="timeline-item glass-card">
+            <div class="timeline-icon"><i data-lucide="book-open"></i></div>
+            <h3>Intermediate (MPC)</h3>
+            <h4>Sri Chaitanya Junior College, Palakollu | 2020</h4>
+            <p>Graduated with 80%.</p>
+          </div>
+          <div class="timeline-item glass-card">
+            <div class="timeline-icon"><i data-lucide="school"></i></div>
+            <h3>10th Class (SSC)</h3>
+            <h4>Swarnandhra International School, Narasapuram | 2018</h4>
+            <p>Graduated with 90%.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Skills Section -->
+      <section id="skills" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="zap"></i> Technical Skills</h2>
+        <div class="skills-grid">
+          <div class="skill-category glass-card">
+            <h3><i data-lucide="code"></i> Frontend</h3>
+            <ul>
+              <li>HTML5, CSS3, Bootstrap</li>
+              <li>JavaScript, TypeScript</li>
+              <li>Angular, Ionic</li>
+            </ul>
+          </div>
+          <div class="skill-category glass-card">
+            <h3><i data-lucide="server"></i> Backend</h3>
+            <ul>
+              <li>Node.js, Express.js</li>
+              <li>MySQL</li>
+              <li>REST APIs</li>
+            </ul>
+          </div>
+          <div class="skill-category glass-card">
+            <h3><i data-lucide="wrench"></i> Tools & Others</h3>
+            <ul>
+              <li>Vibe Coding (AI-Assisted)</li>
+              <li>Git</li>
+              <li>GitHub</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Experience Section -->
+      <section id="experience" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="briefcase"></i> Professional Experience</h2>
+        <div class="timeline timeline-single">
+          <div class="timeline-item glass-card">
+            <div class="timeline-icon"><i data-lucide="briefcase"></i></div>
+            <h3>Full Stack Web Developer</h3>
+            <h4>Applots | Tanuku, Andhra Pradesh | March 2025 - March 2026</h4>
+            <p>• Designed and developed a Catering Management System using Angular, Node.js, and Express.js.<br>
+            • Built a School Management System with a responsive Angular frontend.<br>
+            • Collaborated on REST API design and integration with MySQL.<br>
+            • Participated in the full project lifecycle.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Projects Section -->
+      <section id="projects" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="folder"></i> Featured Projects</h2>
+        <div class="project-filters" style="display: flex; gap: 1rem; margin-bottom: 2rem; justify-content: center; flex-wrap: wrap;">
+          <button class="filter-btn active game-tab" data-filter="all">All</button>
+          <button class="filter-btn game-tab" data-filter="angular">Angular & Ionic</button>
+          <button class="filter-btn game-tab" data-filter="html">HTML/JS</button>
+        </div>
+        <div class="projects-grid">
+          <div class="project-card glass-card" data-category="angular">
+            <img src="/images/dream_food.png" alt="Catering" class="project-img" />
+            <div class="project-info">
+              <h3>Catering</h3>
+              <p>A comprehensive web and mobile Catering Management System for managing orders, menus, bookings, and billing.</p>
+              <div class="tags"><span>Angular</span><span>Ionic</span><span>Node.js</span></div>
+              <a href="#" class="btn-link">View Project <i data-lucide="external-link"></i></a>
+            </div>
+          </div>
+          <div class="project-card glass-card" data-category="angular">
+            <img src="/images/mazin_minds.png" alt="Mazin Minds Dashboard" class="project-img" />
+            <div class="project-info">
+              <h3>Mazin Minds</h3>
+              <p>A complete web and mobile School Management System covering student records, attendance, and academic modules.</p>
+              <div class="tags"><span>Angular</span><span>Ionic</span><span>MySQL</span></div>
+              <a href="#" class="btn-link">View Project <i data-lucide="external-link"></i></a>
+            </div>
+          </div>
+          <div class="project-card glass-card" data-category="html">
+            <img src="/images/marriage_invite.png" alt="Marriage Invitation" class="project-img" />
+            <div class="project-info">
+              <h3>Marriage Invitation</h3>
+              <p>A digital and interactive platform for managing and sharing marriage invitations.</p>
+              <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
+              <a href="#" class="btn-link">View Project <i data-lucide="external-link"></i></a>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Game Section -->
+      <section id="game" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="gamepad-2"></i> Neon Arcade</h2>
+        
+        <div class="games-grid">
+          <div class="game-card glass-card">
+            <img src="/images/snake_game.png" alt="Snake Game" class="game-img" />
+            <h3>Neon Snake</h3>
+            <p>The classic snake game reinvented with a cyberpunk twist.</p>
+            <a href="play.html?game=snake" target="_blank" rel="noopener noreferrer" class="btn primary">Play Now</a>
+          </div>
+          <div class="game-card glass-card">
+            <img src="/images/pong_game.png" alt="Pong Game" class="game-img" />
+            <h3>Neon Pong</h3>
+            <p>Battle against the ultimate AI in this high-speed classic.</p>
+            <a href="play.html?game=pong" target="_blank" rel="noopener noreferrer" class="btn primary">Play Now</a>
+          </div>
+          <div class="game-card glass-card">
+            <img src="/images/breakout_game.png" alt="Breakout Game" class="game-img" />
+            <h3>Breakout</h3>
+            <p>Smash the blocks and claim the high score.</p>
+            <a href="play.html?game=breakout" target="_blank" rel="noopener noreferrer" class="btn primary">Play Now</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact Section -->
+      <section id="contact" class="section fade-in">
+        <h2 class="section-title"><i data-lucide="mail"></i> Get In Touch</h2>
+        <div class="contact-grid glass-card">
+          <div class="contact-info">
+            <h3>Let's work together!</h3>
+            <p>I'm currently available for freelance work and full-time opportunities. If you have a project that needs some creative magic, I'd love to hear about it.</p>
+            <div class="contact-methods">
+              <a href="mailto:jaitherider007@gmail.com"><i data-lucide="mail"></i> jaitherider007@gmail.com</a>
+              <a href="tel:+917981725466"><i data-lucide="phone"></i> +91 7981725466</a>
+              <a href="#"><i data-lucide="map-pin"></i> Maruteru, AP 534122</a>
+            </div>
+          </div>
+          <form class="contact-form" id="contact-form">
+            <div class="form-group">
+              <label for="name">Name</label>
+              <input type="text" id="name" name="name" placeholder="John Doe" required>
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" placeholder="john@example.com" required>
+            </div>
+            <div class="form-group">
+              <label for="message">Message</label>
+              <textarea id="message" name="message" rows="5" placeholder="Your message here..." required></textarea>
+            </div>
+            <button type="submit" class="btn primary" id="submit-btn">
+              <span class="btn-text">Send Message <i data-lucide="send"></i></span>
+              <span class="loader hidden"></span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Audio Player -->
+    <div id="audio-player" class="audio-player floating-player fade-in">
+      <div class="player-header">
+        <h4><i data-lucide="music"></i> <span id="track-name">Atmosphere</span></h4>
+        <button id="close-player" class="btn-icon" aria-label="Close Player"><i data-lucide="x"></i></button>
+      </div>
+      <div class="controls">
+        <button id="prev-btn" class="btn-icon"><i data-lucide="skip-back"></i></button>
+        <button id="play-pause" class="btn-icon"><i data-lucide="play"></i></button>
+        <button id="next-btn" class="btn-icon"><i data-lucide="skip-forward"></i></button>
+        <canvas id="audio-visualizer" width="60" height="30" style="width:60px; height:30px; border-radius:2px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="glass-footer fade-in">
+      <p class="copyright">&copy; 2026 Rakesh Reddy Karri. All rights reserved.</p>
+      <div class="footer-content">
+        <div class="social-links">
+          <a href="#" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+          <a href="#" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Audio Element -->
+    <audio id="bg-audio" crossorigin="anonymous" loop>
+      <source src="/audio/song1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script type="module" src="./main.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js');
+        });
+      }
+    </script>
+  </body>
+</html>

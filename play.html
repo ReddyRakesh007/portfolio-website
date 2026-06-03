@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Play Neon Arcade</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' ws: wss:;">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+    <style>
+      body {
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: #05020d;
+        overflow: hidden;
+      }
+      #play-container {
+        width: 100%;
+        max-width: 600px;
+        padding: 2rem;
+      }
+      .back-btn {
+        display: inline-block;
+        margin-bottom: 2rem;
+        color: var(--accent-primary);
+        text-decoration: none;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: opacity 0.3s;
+      }
+      .back-btn:hover {
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 3D Background Canvas -->
+    <canvas id="webgl-canvas" style="position:fixed; top:0; left:0; z-index:-1; width:100%; height:100%;"></canvas>
+
+    <div id="play-container">
+      <a href="index.html" class="back-btn"><i data-lucide="arrow-left"></i> Back to Portfolio</a>
+      
+      <div class="game-container glass-card">
+        <div class="game-ui">
+          <div class="score-board">
+            <span class="score-label">Score:</span>
+            <span id="score">0</span>
+          </div>
+          <div class="score-board">
+            <span class="score-label">High Score:</span>
+            <span id="high-score">0</span>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="game-canvas" width="400" height="400"></canvas>
+          <div id="game-overlay" class="game-overlay">
+            <button id="start-btn" class="btn primary">Start Game</button>
+          </div>
+        </div>
+        <div class="game-controls">
+          <p id="game-instructions">Press Start to Play.</p>
+          
+          <div class="mobile-dpad">
+            <button id="btn-up" aria-label="Up"><i data-lucide="arrow-up"></i></button>
+            <div class="dpad-middle">
+              <button id="btn-left" aria-label="Left"><i data-lucide="arrow-left"></i></button>
+              <button id="btn-down" aria-label="Down"><i data-lucide="arrow-down"></i></button>
+              <button id="btn-right" aria-label="Right"><i data-lucide="arrow-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio Element -->
+    <audio id="bg-audio" loop>
+      <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script type="module">
+      import { createIcons, icons } from 'lucide';
+      createIcons({ icons });
+
+      import { initGame } from './game.js';
+      
+      // Parse URL parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      const gameType = urlParams.get('game') || 'snake';
+      
+      // Check initial theme state on page load
+      const savedTheme = localStorage.getItem('portfolio-theme');
+      const isInitialLight = savedTheme === 'light';
+      if (isInitialLight) {
+        document.body.classList.add('light-mode');
+      } else {
+        document.body.classList.remove('light-mode');
+      }
+
+      // Setup background animation independently for play page
+      import * as THREE from 'three';
+      import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+      import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+      import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+      const canvas = document.querySelector('#webgl-canvas');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      camera.position.set(0, 16, 32); // cinematic look down angle
+
+      // Post-processing setup
+      const renderScene = new RenderPass(scene, camera);
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+      bloomPass.threshold = 1.0;
+      bloomPass.strength = isInitialLight ? 1.5 : 1.2;
+      bloomPass.radius = 0.5;
+
+      const composer = new EffectComposer(renderer);
+      composer.addPass(renderScene);
+      composer.addPass(bloomPass);
+
+      // Declarations
+      let starfieldMesh, starfieldMat;
+      let asteroidGeo, asteroidAngles, asteroidRadii, asteroidSpeeds;
+      let cometMesh, cometGlow;
+      let cometAngle = 0;
+      const planets = [];
+      const orbitLines = [];
+
+      // Procedural Canvas Texture Generators
+      function createParticleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        grad.addColorStop(0.2, 'rgba(255, 255, 255, 0.8)');
+        grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.2)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createSunTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 60; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const r = 8 + Math.random() * 24;
+          const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+          grad.addColorStop(0, '#ef4444');
+          grad.addColorStop(0.5, '#f59e0b');
+          grad.addColorStop(1, 'transparent');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createMoonTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 45; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const r = 5 + Math.random() * 18;
+          const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+          grad.addColorStop(0, '#475569');
+          grad.addColorStop(0.7, '#94a3b8');
+          grad.addColorStop(1, '#cbd5e1');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createEarthTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#16a34a';
+        for (let i = 0; i < 15; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const rx = 15 + Math.random() * 35;
+          const ry = 10 + Math.random() * 25;
+          ctx.beginPath();
+          ctx.ellipse(x, y, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        for (let i = 0; i < 10; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const r = 10 + Math.random() * 25;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createJupiterTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        for (let y = 0; y < 256; y++) {
+          let color;
+          if (y % 40 < 10) color = '#b85c37';
+          else if (y % 40 < 20) color = '#d39e82';
+          else if (y % 40 < 30) color = '#8a4025';
+          else color = '#e8c4a0';
+          ctx.fillStyle = color;
+          ctx.fillRect(0, y, 512, 1);
+        }
+        const spotX = 320;
+        const spotY = 165;
+        const rx = 24;
+        const ry = 14;
+        const grad = ctx.createRadialGradient(spotX, spotY, 0, spotX, spotY, rx);
+        grad.addColorStop(0, '#991b1b');
+        grad.addColorStop(0.7, '#ef4444');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(spotX, spotY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createSaturnRingTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 512, 512);
+        const center = 256;
+        for (let r = 85; r < 245; r += 2) {
+          ctx.beginPath();
+          ctx.arc(center, center, r, 0, Math.PI * 2);
+          const alpha = 0.08 + Math.random() * 0.35;
+          ctx.strokeStyle = `rgba(215, 188, 133, ${alpha})`;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        ctx.arc(center, center, 165, 0, Math.PI * 2);
+        ctx.lineWidth = 14;
+        ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createBandedTexture(c1, c2) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        for (let y = 0; y < 256; y += 4) {
+          const h = 4 + Math.floor(Math.random() * 12);
+          ctx.fillStyle = Math.random() > 0.5 ? c1 : c2;
+          ctx.fillRect(0, y, 256, h);
+          y += h;
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      // 1. Starfield Background
+      const starfieldGeo = new THREE.BufferGeometry();
+      const starsCount = 1000;
+      const starPositions = new Float32Array(starsCount * 3);
+      const starColors = new Float32Array(starsCount * 3);
+      
+      const colorsList = [
+        new THREE.Color('#ffffff'),
+        new THREE.Color('#ffe9d4'),
+        new THREE.Color('#d4f0ff'),
+        new THREE.Color('#fbcfe8')
+      ];
+
+      for(let i = 0; i < starsCount; i++) {
+        const r = 60 + Math.random() * 140;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+        
+        starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        starPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        starPositions[i * 3 + 2] = r * Math.cos(phi);
+        
+        const baseColor = colorsList[Math.floor(Math.random() * colorsList.length)];
+        starColors[i * 3] = baseColor.r;
+        starColors[i * 3 + 1] = baseColor.g;
+        starColors[i * 3 + 2] = baseColor.b;
+      }
+      
+      starfieldGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      starfieldGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+      const particleTex = createParticleTexture();
+      starfieldMat = new THREE.PointsMaterial({
+        size: 0.5,
+        map: particleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      
+      starfieldMesh = new THREE.Points(starfieldGeo, starfieldMat);
+      scene.add(starfieldMesh);
+
+      // 2. Solar/Lunar System Group Setup
+      const solarSystemGroup = new THREE.Group();
+      solarSystemGroup.rotation.x = 0;
+      solarSystemGroup.rotation.z = 0;
+      scene.add(solarSystemGroup);
+
+      // Scene Lighting
+      const ambientLight = new THREE.AmbientLight(isInitialLight ? 0xd8b4fe : 0x0f172a, isInitialLight ? 1.8 : 0.8);
+      scene.add(ambientLight);
+
+      const pointLight = new THREE.PointLight(isInitialLight ? 0xffb703 : 0xe2e8f0, isInitialLight ? 5.0 : 2.0, 100);
+      pointLight.position.set(0, 0, 0);
+      pointLight.decay = 1;
+      pointLight.castShadow = true;
+      pointLight.shadow.mapSize.width = 1024;
+      pointLight.shadow.mapSize.height = 1024;
+      pointLight.shadow.bias = -0.001;
+      scene.add(pointLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, isInitialLight ? 1.5 : 1.0);
+      dirLight.position.set(5, 20, 25);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.bias = -0.001;
+      scene.add(dirLight);
+
+      // Sun Mesh
+      const textureLoader = new THREE.TextureLoader();
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+      function loadTex(url) {
+        const tex = textureLoader.load(url);
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      const sunGeo = new THREE.SphereGeometry(3.0, 32, 32);
+      const sunTexture = loadTex('/textures/sun.png');
+      const sunMat = new THREE.MeshStandardMaterial({ 
+        map: sunTexture,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: sunTexture,
+        emissiveIntensity: 1.8 
+      });
+      const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+      
+      const sunGlowGeo = new THREE.SphereGeometry(3.3, 32, 32);
+      const sunGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xff8f00,
+        transparent: true,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending
+      });
+      const sunGlowMesh = new THREE.Mesh(sunGlowGeo, sunGlowMat);
+      sunMesh.add(sunGlowMesh);
+      solarSystemGroup.add(sunMesh);
+      sunMesh.visible = isInitialLight;
+
+      // Moon Mesh
+      const moonGeo = new THREE.SphereGeometry(2.2, 32, 32);
+      const moonTexture = loadTex('/textures/moon.png');
+      const moonMat = new THREE.MeshStandardMaterial({ 
+        map: moonTexture, 
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: moonTexture,
+        emissiveIntensity: 1.2,
+        bumpMap: moonTexture,
+        bumpScale: 0.03,
+        roughness: 0.9, 
+        metalness: 0.1 
+      }); 
+      const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+      moonMesh.castShadow = false;
+      moonMesh.receiveShadow = true;
+      
+      const moonGlowGeo = new THREE.SphereGeometry(2.45, 32, 32);
+      const moonGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending
+      });
+      const moonGlowMesh = new THREE.Mesh(moonGlowGeo, moonGlowMat);
+      moonMesh.add(moonGlowMesh);
+      solarSystemGroup.add(moonMesh);
+      moonMesh.visible = !isInitialLight;
+
+      // 3. Asteroid Belt Setup (between Mars and Jupiter)
+      const asteroidCount = 280;
+      asteroidGeo = new THREE.BufferGeometry();
+      const asteroidPos = new Float32Array(asteroidCount * 3);
+      asteroidAngles = [];
+      asteroidRadii = [];
+      asteroidSpeeds = [];
+
+      for (let i = 0; i < asteroidCount; i++) {
+        const r = 15.0 + Math.random() * 2.2;
+        const angle = Math.random() * Math.PI * 2;
+        asteroidPos[i * 3] = Math.cos(angle) * r;
+        asteroidPos[i * 3 + 1] = (Math.random() - 0.5) * 0.3;
+        asteroidPos[i * 3 + 2] = Math.sin(angle) * r;
+        asteroidAngles.push(angle);
+        asteroidRadii.push(r);
+        asteroidSpeeds.push(0.003 + Math.random() * 0.0035);
+      }
+      asteroidGeo.setAttribute('position', new THREE.BufferAttribute(asteroidPos, 3));
+      const asteroidMat = new THREE.PointsMaterial({
+        color: 0x8a7a6c,
+        size: 0.35,
+        map: particleTex,
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const asteroidBelt = new THREE.Points(asteroidGeo, asteroidMat);
+      solarSystemGroup.add(asteroidBelt);
+
+      // 4. Glowing Comet setup (Highly Elliptical)
+      const cometGeo = new THREE.SphereGeometry(0.18, 12, 12);
+      const cometMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 });
+      cometMesh = new THREE.Mesh(cometGeo, cometMat);
+      cometGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending })
+      );
+      cometMesh.add(cometGlow);
+      solarSystemGroup.add(cometMesh);
+
+      // Orbiting Planets Configurations
+      const planetConfigs = [
+        { name: 'Mercury', radius: 0.28, orbit: 6.2, speed: 0.025, color: '#94a3b8', rotation: 0.02, tilt: 0.03, ecc: 0.20 },
+        { name: 'Venus', radius: 0.48, orbit: 8.2, speed: 0.018, color: '#e29b53', rotation: -0.015, tilt: 3.1, ecc: 0.01, hasClouds: true },
+        { name: 'Earth', radius: 0.58, orbit: 11.0, speed: 0.012, color: '#3b82f6', rotation: 0.025, tilt: 0.41, ecc: 0.02, hasMoon: true, hasAtmosphere: true },
+        { name: 'Mars', radius: 0.42, orbit: 13.8, speed: 0.009, color: '#dc2626', rotation: 0.02, tilt: 0.44, ecc: 0.09, hasAtmosphere: true, atmosphereColor: 0xfca5a5 },
+        { name: 'Jupiter', radius: 1.20, orbit: 18.2, speed: 0.006, color: '#d97706', rotation: 0.04, tilt: 0.05, ecc: 0.05, customTexture: 'jupiter' },
+        { name: 'Saturn', radius: 0.90, orbit: 23.0, speed: 0.004, color: '#eab308', rotation: 0.035, tilt: 0.47, ecc: 0.06, hasRings: true },
+        { name: 'Uranus', radius: 0.70, orbit: 27.2, speed: 0.003, color: '#22d3ee', rotation: -0.03, tilt: 1.70, ecc: 0.05 },
+        { name: 'Neptune', radius: 0.66, orbit: 31.5, speed: 0.002, color: '#3b82f6', rotation: 0.025, tilt: 0.50, ecc: 0.01 }
+      ];
+
+      planetConfigs.forEach(config => {
+        const texName = config.name.toLowerCase();
+        const tex = loadTex(`/textures/${texName}.png`);
+        let material;
+        
+        if (config.name === 'Earth') {
+          material = new THREE.MeshPhysicalMaterial({ 
+            map: tex, 
+            bumpMap: tex,
+            bumpScale: 0.05,
+            roughness: 0.6, 
+            metalness: 0.1,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.2
+          });
+        } else {
+          material = new THREE.MeshStandardMaterial({ 
+            map: tex, 
+            bumpMap: tex,
+            bumpScale: 0.02,
+            roughness: 0.75, 
+            metalness: 0.2 
+          });
+        }
+
+        const geometry = new THREE.SphereGeometry(config.radius, 32, 32);
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.rotation.z = config.tilt;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        solarSystemGroup.add(mesh);
+
+        const startAngle = Math.random() * Math.PI * 2;
+        const ecc = config.ecc || 0.02;
+        const a = config.orbit;
+        const b = a * Math.sqrt(1 - ecc * ecc);
+
+        const planetObj = {
+          mesh: mesh,
+          orbitRadiusX: a,
+          orbitRadiusZ: b,
+          speed: config.speed,
+          angle: startAngle,
+          rotationSpeed: config.rotation
+        };
+
+        if (config.hasAtmosphere) {
+          const glowGeo = new THREE.SphereGeometry(config.radius * 1.05, 32, 32);
+          const glowMat = new THREE.MeshBasicMaterial({
+            color: config.atmosphereColor || 0x60a5fa,
+            transparent: true,
+            opacity: 0.15,
+            blending: THREE.AdditiveBlending,
+            side: THREE.BackSide
+          });
+          const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+          mesh.add(glowMesh);
+        }
+
+        if (config.hasClouds) {
+          const cloudGeo = new THREE.SphereGeometry(config.radius * 1.04, 32, 32);
+          const cloudMat = new THREE.MeshStandardMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0.4,
+            roughness: 0.95
+          });
+          const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+          cloudMesh.castShadow = false;
+          cloudMesh.receiveShadow = true;
+          mesh.add(cloudMesh);
+          planetObj.clouds = cloudMesh;
+        }
+
+        if (config.hasRings) {
+          const ringGeo = new THREE.RingGeometry(config.radius * 1.3, config.radius * 2.5, 64);
+          const ringTexture = createSaturnRingTexture();
+          const ringMat = new THREE.MeshStandardMaterial({
+            map: ringTexture,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.85
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = Math.PI / 2;
+          ringMesh.castShadow = false;
+          ringMesh.receiveShadow = true;
+          mesh.add(ringMesh);
+        }
+
+        if (config.hasMoon) {
+          const moonGeo = new THREE.SphereGeometry(0.12, 16, 16);
+          const moonMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+          const earthMoonMesh = new THREE.Mesh(moonGeo, moonMat);
+          earthMoonMesh.castShadow = true;
+          earthMoonMesh.receiveShadow = true;
+          mesh.add(earthMoonMesh);
+          planetObj.moon = {
+            mesh: earthMoonMesh,
+            orbitRadius: 1.05,
+            speed: 0.06,
+            angle: 0
+          };
+        }
+
+        planets.push(planetObj);
+
+        // Visual Elliptical Orbit Path
+        const points = [];
+        const segments = 256;
+        for (let j = 0; j <= segments; j++) {
+          const theta = (j / segments) * Math.PI * 2;
+          points.push(new THREE.Vector3(Math.cos(theta) * a, 0, Math.sin(theta) * b));
+        }
+        const orbitGeo = new THREE.BufferGeometry().setFromPoints(points);
+        const isInitialLight = document.body.classList.contains('light-mode');
+        const orbitMat = new THREE.LineBasicMaterial({
+          color: isInitialLight ? 0x7c3aed : 0xffffff,
+          transparent: true,
+          opacity: isInitialLight ? 0.12 : 0.08
+        });
+        const orbitLine = new THREE.Line(orbitGeo, orbitMat);
+        solarSystemGroup.add(orbitLine);
+        orbitLines.push(orbitLine);
+      });
+
+      scene.fog = new THREE.FogExp2(isInitialLight ? 0xf5f3ff : 0x05020d, 0.007);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        
+        const time = Date.now();
+
+        if (starfieldMat) {
+          starfieldMat.size = 0.13 + Math.sin(time * 0.0025) * 0.025;
+        }
+
+        starfieldMesh.rotation.y += 0.00015;
+        starfieldMesh.rotation.x += 0.00007;
+
+        if (sunMesh.visible) {
+          sunMesh.rotation.y += 0.004;
+        }
+        if (moonMesh.visible) {
+          moonMesh.rotation.y += 0.002;
+        }
+
+        if (asteroidGeo) {
+          const positions = asteroidGeo.attributes.position.array;
+          for (let i = 0; i < asteroidCount; i++) {
+            asteroidAngles[i] += asteroidSpeeds[i];
+            positions[i * 3] = Math.cos(asteroidAngles[i]) * asteroidRadii[i];
+            positions[i * 3 + 2] = Math.sin(asteroidAngles[i]) * asteroidRadii[i];
+          }
+          asteroidGeo.attributes.position.needsUpdate = true;
+        }
+
+        if (cometMesh) {
+          cometAngle += 0.0035;
+          cometMesh.position.x = Math.cos(cometAngle) * 22.0 - 5.0;
+          cometMesh.position.z = Math.sin(cometAngle) * 6.5;
+          if (cometGlow) {
+            cometGlow.scale.setScalar(1.0 + Math.sin(cometAngle * 3) * 0.4);
+          }
+        }
+
+        planets.forEach(p => {
+          p.angle += p.speed;
+          p.mesh.position.x = Math.cos(p.angle) * p.orbitRadiusX;
+          p.mesh.position.z = Math.sin(p.angle) * p.orbitRadiusZ;
+          
+          p.mesh.rotateY(p.rotationSpeed);
+
+          if (p.clouds) {
+            p.clouds.rotateY(p.rotationSpeed * 1.3);
+          }
+
+          if (p.moon) {
+            p.moon.angle += p.moon.speed;
+            p.moon.mesh.position.x = Math.cos(p.moon.angle) * p.moon.orbitRadius;
+            p.moon.mesh.position.z = Math.sin(p.moon.angle) * p.moon.orbitRadius;
+          }
+        });
+
+        // renderer.render(scene, camera);
+        composer.render();
+      }
+      animate();
+      
+      // Resize handler
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if(composer) composer.setSize(window.innerWidth, window.innerHeight);
+      }, { passive: true });
+      
+      // Initialize the specific game
+      initGame(gameType);
+    </script>
+  </body>
+</html>
