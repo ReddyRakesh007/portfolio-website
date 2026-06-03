@@ -1,0 +1,16 @@
+{
+  "name": "Rakesh Reddy Karri - Portfolio",
+  "short_name": "Rakesh Portfolio",
+  "description": "Full Stack Web Developer Portfolio",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05020d",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}
